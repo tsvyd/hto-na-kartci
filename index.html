@@ -1,0 +1,1116 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#160A2C">
+<title>Хто на картці</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Manrope:wght@500;700;800&display=swap">
+<style>
+/* Layout: one-screen phone app. Top bar, a 4-column board that fills the rest (6 columns on wide screens), bottom tray.
+   Look: bright "sunset over the ocean" neon on a deep violet night, flat colour cards, one sunset gradient as the accent. Single dark look on purpose. */
+:root {
+  --bg: #160A2C;          /* night */
+  --bg-2: #211040;        /* card back, inputs */
+  --surface: #2A1652;     /* sheets, chips */
+  --line: #42277A;
+  --fg: #FFF5FA;
+  --muted: #C2A8EC;
+  --pink: #FF2E88;
+  --orange: #FF7A1A;
+  --sun: #FFD23F;
+  --aqua: #19E3D2;
+  --sunset: linear-gradient(120deg, #FF2E88 0%, #FF5F45 50%, #FFB01F 100%);
+  --font-display: "Unbounded", "Arial Black", system-ui, sans-serif;
+  --font-body: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --radius: 12px;
+  color-scheme: dark;
+}
+html { height: 100%; box-sizing: border-box; background: var(--bg); }
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  height: 100%; margin: 0; overflow: hidden;
+  background: radial-gradient(130% 55% at 50% 115%, rgba(255,46,136,.28), transparent 65%), var(--bg);
+  color: var(--fg);
+  font-family: var(--font-body); font-size: 15px;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  user-select: none; -webkit-user-select: none;
+}
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--aqua); outline-offset: 2px; }
+
+.app {
+  height: 100%;
+  display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: minmax(0, 1fr);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 10px;
+  gap: 10px;
+  max-width: 900px; margin: 0 auto;
+}
+
+/* ---------- top bar ---------- */
+.bar { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.bar h1 { font-family: var(--font-display); font-weight: 800; font-size: 17px; margin: 0; flex: 1; min-width: 0; line-height: 1.15; letter-spacing: -.01em; }
+.bar .sub { display: block; font-family: var(--font-body); font-size: 12px; color: var(--muted); font-weight: 700; letter-spacing: .01em; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar .sub.live { color: var(--aqua); }
+.icon-btn {
+  width: 44px; height: 44px; flex: none;
+  border-radius: 14px; border: 0; background: var(--surface);
+  display: grid; place-items: center; font-size: 19px; font-weight: 800;
+}
+.counter {
+  font-variant-numeric: tabular-nums; font-weight: 800; font-size: 13px;
+  padding: 8px 11px; border-radius: 999px; background: var(--surface);
+  white-space: nowrap;
+}
+.counter b { color: var(--sun); }
+
+/* ---------- board ---------- */
+.board {
+  display: grid; gap: 7px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(var(--rows-p, 6), minmax(70px, 1fr));
+  min-height: 0; overflow-y: auto;
+  padding: 6px; margin: 0 -6px;
+}
+@media (min-aspect-ratio: 1/1) {
+  .board { grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: repeat(var(--rows-l, 4), minmax(80px, 1fr)); }
+}
+
+.card {
+  position: relative; padding: 0; border: 0; background: none;
+  perspective: 700px; container-type: size; min-height: 0;
+}
+.card .inner {
+  position: absolute; inset: 0;
+  transform-style: preserve-3d; transform-origin: 50% 50%;
+  transition: transform .6s cubic-bezier(.34,1.45,.55,1);
+}
+.card.down .inner { transform: rotateX(-180deg); }
+.face {
+  position: absolute; inset: 0; border-radius: var(--radius); overflow: hidden;
+  backface-visibility: hidden; -webkit-backface-visibility: hidden;
+}
+
+/* open card: flat colour, big monogram */
+.front {
+  background: linear-gradient(155deg, rgba(255,255,255,.22) 0%, rgba(255,255,255,0) 42%), var(--c);
+  display: grid; grid-template-rows: 1fr auto;
+}
+.front img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.mono {
+  display: grid; place-items: center;
+  font-family: var(--font-display); font-weight: 800;
+  font-size: min(36cqh, 34cqw); line-height: 1; letter-spacing: -.02em;
+  color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.18);
+}
+.mono.emoji { font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; text-shadow: none; font-size: min(48cqh, 50cqw); }
+.name {
+  position: relative;
+  font-size: clamp(10px, 12.5cqw, 13px); font-weight: 800; line-height: 1.1;
+  padding: 4px 3px 6px; text-align: center; color: #fff;
+  background: rgba(20,6,40,.28);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+/* closed card: night sky with a striped retro sun and a question mark */
+.back {
+  transform: rotateX(180deg);
+  background: linear-gradient(180deg, #2B1458 0%, var(--bg-2) 70%);
+  box-shadow: inset 0 0 0 1.5px rgba(255,46,136,.45);
+  display: grid; grid-template-rows: 1fr auto; text-align: center;
+}
+.sun {
+  position: relative; align-self: center; justify-self: center;
+  width: min(54cqh, 62cqw); aspect-ratio: 1; border-radius: 50%;
+  background: linear-gradient(180deg, var(--sun) 0%, var(--orange) 50%, var(--pink) 100%);
+  box-shadow: 0 0 22px rgba(255,46,136,.45);
+  display: grid; place-items: center; overflow: hidden;
+}
+.sun::after {
+  content: ""; position: absolute; left: 0; right: 0; top: 52%; bottom: 0;
+  background: repeating-linear-gradient(180deg, transparent 0 3px, #24104A 3px 5px);
+}
+.sun b {
+  position: relative; z-index: 1;
+  font-family: var(--font-display); font-weight: 800; font-size: min(30cqh, 34cqw); line-height: 1;
+  color: #fff; text-shadow: 0 2px 6px rgba(80,0,40,.5);
+}
+.back .tag {
+  margin: 0 6px 6px; padding-top: 3px;
+  font-size: clamp(9px, 11.5cqw, 11px); font-weight: 800; letter-spacing: .02em;
+  color: rgba(255,245,250,.55);
+  border-top: 1.5px solid rgba(25,227,210,.4);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.back::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,.25) 50%, transparent 65%);
+  transform: translateX(-120%);
+}
+.card.down.just .back::after { animation: sheen .7s .35s ease-out; }
+@keyframes sheen { to { transform: translateX(120%); } }
+.card.just { animation: thud .5s ease-out; }
+@keyframes thud { 0% { transform: scale(1); } 25% { transform: scale(.9); } 70% { transform: scale(1.03); } 100% { transform: scale(1); } }
+
+.card.picked .front { box-shadow: 0 0 0 3px var(--aqua), 0 0 20px rgba(25,227,210,.55); }
+.card.picked::after {
+  content: "✓"; position: absolute; top: 5px; right: 5px; z-index: 2;
+  width: 22px; height: 22px; border-radius: 50%;
+  background: var(--aqua); color: var(--bg); font-weight: 800; font-size: 13px;
+  display: grid; place-items: center;
+}
+
+/* ---------- bottom tray, buttons ---------- */
+.tray { display: flex; align-items: center; gap: 10px; }
+.secret {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px;
+  padding: 6px 10px 6px 6px; border-radius: 16px; border: 0;
+  background: var(--surface); text-align: left;
+}
+.secret .mini { width: 40px; height: 52px; flex: none; position: relative; container-type: size; border-radius: 9px; overflow: hidden; }
+.secret .mini .face { border-radius: 9px; }
+.secret .mini .name { display: none; }
+.secret .mini .front { grid-template-rows: 1fr; }
+.secret .txt { min-width: 0; }
+.secret small { display: block; font-size: 10.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.secret strong { display: block; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.secret.hidden .mini { background: var(--bg-2); display: grid; place-items: center; font-family: var(--font-display); font-weight: 800; font-size: 20px; color: var(--pink); }
+.secret.hidden strong { color: var(--muted); font-weight: 700; font-size: 13px; }
+
+.btn {
+  min-height: 50px; padding: 0 18px; border-radius: 16px; border: 0;
+  background: var(--surface);
+  font-weight: 800; font-size: 15px; white-space: nowrap;
+}
+.btn.primary { background: var(--sunset); color: #fff; box-shadow: 0 6px 22px rgba(255,46,136,.35); }
+.btn.ghost { background: transparent; box-shadow: inset 0 0 0 1.5px var(--line); }
+.btn:disabled { opacity: .4; cursor: default; box-shadow: none; }
+.btn.pulse { animation: pulse 1.3s ease-in-out infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 7px rgba(255,46,136,.3), 0 6px 22px rgba(255,46,136,.35); } }
+
+/* ---------- home ---------- */
+.home { overflow-y: auto; min-height: 0; display: flex; flex-direction: column; gap: 18px; padding-bottom: 8px; }
+.hero h1 { font-family: var(--font-display); font-weight: 800; font-size: clamp(32px, 10.5vw, 56px); line-height: .98; letter-spacing: -.03em; margin: 12px 0 10px; }
+.hero h1 span { background: var(--sunset); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hero p { margin: 0; color: var(--muted); line-height: 1.5; max-width: 34em; font-weight: 500; }
+.label { font-size: 11.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 0; }
+.themes { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.theme {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px;
+  padding: 12px 14px 12px 12px; border-radius: 18px; text-align: left; border: 0;
+  background: var(--surface);
+}
+.theme .fan { display: flex; padding-left: 4px; }
+.theme .fan .chip { width: 34px; height: 46px; border-radius: 8px; margin-left: -14px; position: relative; container-type: size; box-shadow: 0 0 0 2px var(--surface); }
+.theme .fan .chip:first-child { margin-left: 0; }
+.theme .fan .chip:nth-child(1) { transform: rotate(-8deg); }
+.theme .fan .chip:nth-child(3) { transform: rotate(8deg); }
+.theme .fan .face { border-radius: 8px; }
+.theme .fan .name { display: none; }
+.theme .fan .front { grid-template-rows: 1fr; }
+.theme b { display: block; font-family: var(--font-display); font-weight: 800; font-size: 16px; letter-spacing: -.01em; }
+.theme span { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+.theme .go { font-size: 20px; font-weight: 800; color: var(--pink); }
+.row-btns { display: flex; gap: 10px; }
+.row-btns .btn { flex: 1; }
+.rules { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; counter-reset: s; }
+.rules li { display: grid; grid-template-columns: 28px 1fr; gap: 10px; line-height: 1.45; font-weight: 500; }
+.rules li::before {
+  counter-increment: s; content: counter(s);
+  width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--surface); font-family: var(--font-display); font-weight: 800; font-size: 12px; color: var(--sun);
+}
+.panel { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 18px; background: var(--surface); text-align: left; width: 100%; border: 0; }
+.panel.hot { box-shadow: inset 0 0 0 1.5px var(--pink); }
+.panel div { flex: 1; min-width: 0; }
+.panel b { display: block; font-weight: 800; }
+.panel span { font-size: 13px; color: var(--muted); font-weight: 600; }
+.panel .go { font-size: 20px; font-weight: 800; color: var(--pink); flex: none; }
+.mini-btn { flex: none; border: 0; border-radius: 12px; padding: 9px 12px; background: var(--bg-2); font-weight: 800; font-size: 13px; }
+
+.hint { font-size: 13px; color: var(--muted); margin: 0; line-height: 1.45; font-weight: 500; }
+
+/* ---------- room / lobby ---------- */
+.lobby { display: grid; justify-items: center; align-content: center; gap: 14px; text-align: center; overflow-y: auto; min-height: 0; padding-block: 6px; }
+.qr-card { background: #fff; padding: 14px; border-radius: 22px; box-shadow: 0 0 0 4px var(--pink), 0 12px 44px rgba(255,46,136,.4); }
+.qr-box { width: min(58vw, 240px); aspect-ratio: 1; display: grid; place-items: center; color: #3A2466; font-size: 13px; font-weight: 700; line-height: 1.4; text-align: center; }
+.qr-box img, .qr-box canvas { display: block; width: 100% !important; height: auto !important; image-rendering: pixelated; }
+.code { font-family: var(--font-display); font-weight: 800; font-size: 38px; letter-spacing: .16em; background: var(--sunset); -webkit-background-clip: text; background-clip: text; color: transparent; line-height: 1; }
+.status { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: var(--surface); font-weight: 800; font-size: 13px; }
+.status .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
+.status.ok .dot { background: var(--aqua); box-shadow: 0 0 10px var(--aqua); }
+.status.wait .dot { background: var(--sun); animation: blink 1.2s ease-in-out infinite; }
+@keyframes blink { 50% { opacity: .3; } }
+.linkline { display: flex; gap: 8px; width: 100%; max-width: 360px; }
+.linkline input { flex: 1; min-width: 0; border: 0; border-radius: 12px; padding: 10px 12px; background: var(--bg-2); color: var(--muted); font-size: 12px; user-select: text; -webkit-user-select: text; }
+
+.codein {
+  width: 100%; padding: 14px; border-radius: 16px;
+  border: 2px solid var(--line); background: var(--bg-2); color: var(--fg);
+  font-family: var(--font-display); font-weight: 800; font-size: 30px; letter-spacing: .25em; text-align: center; text-transform: uppercase;
+  user-select: text; -webkit-user-select: text;
+}
+.codein:focus { border-color: var(--pink); outline: none; }
+
+/* ---------- sheets & toast ---------- */
+.scrim {
+  position: fixed; inset: 0; z-index: 20;
+  background: rgba(10,3,22,.62);
+  display: flex; align-items: flex-end; justify-content: center;
+  animation: fade .2s ease;
+}
+.sheet {
+  width: 100%; max-width: 560px; max-height: 90%;
+  display: flex; flex-direction: column; gap: 14px;
+  background: var(--surface);
+  border-radius: 24px 24px 0 0;
+  padding-top: 20px;
+  padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(18px, env(safe-area-inset-left, 0px));
+  padding-right: max(18px, env(safe-area-inset-right, 0px));
+  animation: rise .28s cubic-bezier(.2,.8,.2,1);
+  overflow-y: auto;
+}
+.sheet h2 { font-family: var(--font-display); font-weight: 800; font-size: 21px; margin: 0; letter-spacing: -.01em; }
+.sheet .list { display: grid; gap: 8px; }
+.sheet .row { display: flex; gap: 10px; }
+.sheet .row .btn { flex: 1; }
+.menu-btn { width: 100%; text-align: left; min-height: 52px; padding: 0 16px; border-radius: 16px; border: 0; background: var(--bg-2); font-weight: 800; display: flex; align-items: center; gap: 12px; }
+.menu-btn i { font-style: normal; width: 22px; text-align: center; color: var(--pink); }
+.guess-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; overflow-y: auto; min-height: 0; }
+.guess-grid .card { aspect-ratio: 3 / 4; }
+.ask { display: grid; justify-items: center; gap: 14px; text-align: center; }
+.ask .big { width: 130px; height: 170px; position: relative; container-type: size; }
+.ask p { margin: 0; font-size: 18px; line-height: 1.4; font-weight: 700; }
+.ask p b { color: var(--sun); }
+.spinner { width: 26px; height: 26px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--pink); animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.result { text-align: center; display: grid; gap: 14px; justify-items: center; }
+.result h2 { font-size: 28px; }
+.result h2.win { background: var(--sunset); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.result .pair { display: flex; gap: 14px; align-items: flex-end; }
+.result figure { margin: 0; display: grid; gap: 6px; justify-items: center; }
+.result figcaption { font-size: 12px; color: var(--muted); font-weight: 800; }
+.result .big { width: 110px; height: 146px; position: relative; container-type: size; }
+
+.toast {
+  position: fixed; z-index: 40; left: 50%;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  transform: translateX(-50%);
+  max-width: min(92vw, 420px); width: max-content;
+  padding: 12px 16px; border-radius: 16px;
+  background: var(--fg); color: var(--bg); font-weight: 800; font-size: 14px; line-height: 1.35; text-align: center;
+  box-shadow: 0 10px 30px rgba(0,0,0,.4);
+  animation: drop .3s cubic-bezier(.2,.8,.2,1);
+}
+@keyframes drop { from { transform: translate(-50%, -20px); opacity: 0; } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes rise { from { transform: translateY(40px); opacity: .4; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+
+<div class="app" id="app"></div>
+<div id="layer"></div>
+<div id="toasts"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script>
+/* Адреса гри для QR-коду: береться з самої сторінки, коли вона відкрита з сайту. */
+const SHARE_URL = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : "";
+/* Безкоштовні публічні MQTT-сервери для зв'язку телефонів у кімнаті (другий запасний). */
+const BROKERS = ["wss://broker.hivemq.com:8884/mqtt", "wss://broker.emqx.io:8084/mqtt"];
+
+/* =====================================================================
+   ТЕМИ. Щоб додати тему, скопіюй блок і зміни картки.
+   У картки може бути  img: "..."  (фото замість ініціалів) або  emoji: "🦊".
+   ===================================================================== */
+const C = {
+  pink: "#FF2E88", red: "#FF3F5A", orange: "#FF7A1A", yellow: "#F2A900", green: "#12B878",
+  teal: "#0BB3AE", blue: "#3478F6", violet: "#7C4DFF", purple: "#B145F0",
+};
+const THEMES = [
+  {
+    id: "hp", title: "Гаррі Поттер",
+    groups: { g: { name: "Ґрифіндор", color: C.red }, s: { name: "Слизерин", color: C.green }, r: { name: "Рейвенклов", color: C.blue }, h: { name: "Гафелпаф", color: C.yellow }, o: { name: "Інші", color: C.violet } },
+    cards: [
+      { id: "harry", short: "Гаррі", name: "Гаррі Поттер", group: "g" },
+      { id: "hermione", short: "Герміона", name: "Герміона Ґрейнджер", group: "g" },
+      { id: "ron", short: "Рон", name: "Рон Візлі", group: "g" },
+      { id: "ginny", short: "Джіні", name: "Джіні Візлі", group: "g" },
+      { id: "neville", short: "Невіл", name: "Невіл Лонґботом", group: "g" },
+      { id: "dumbledore", short: "Дамблдор", name: "Албус Дамблдор", group: "g" },
+      { id: "mcgonagall", short: "Макґонеґел", name: "Мінерва Макґонеґел", group: "g" },
+      { id: "hagrid", short: "Геґрід", name: "Рубеус Геґрід", group: "g" },
+      { id: "sirius", short: "Сиріус", name: "Сиріус Блек", group: "g" },
+      { id: "lupin", short: "Люпин", name: "Ремус Люпин", group: "g" },
+      { id: "draco", short: "Драко", name: "Драко Мелфой", group: "s" },
+      { id: "snape", short: "Снейп", name: "Северус Снейп", group: "s" },
+      { id: "lucius", short: "Луціус", name: "Луціус Мелфой", group: "s" },
+      { id: "bellatrix", short: "Белатриса", name: "Белатриса Лестранж", group: "s" },
+      { id: "voldemort", short: "Волдеморт", name: "Лорд Волдеморт", group: "s" },
+      { id: "umbridge", short: "Амбридж", name: "Долорес Амбридж", group: "s" },
+      { id: "slughorn", short: "Слизоріг", name: "Горацій Слизоріг", group: "s" },
+      { id: "luna", short: "Полумна", name: "Полумна Лавґуд", group: "r" },
+      { id: "cho", short: "Чо Чанг", name: "Чо Чанг", group: "r" },
+      { id: "trelawney", short: "Трелоні", name: "Сивіла Трелоні", group: "r" },
+      { id: "cedric", short: "Седрик", name: "Седрик Діґорі", group: "h" },
+      { id: "tonks", short: "Тонкс", name: "Німфадора Тонкс", group: "h" },
+      { id: "moody", short: "Муді", name: "Аластор Муді", group: "o" },
+      { id: "dobby", short: "Добі", name: "Добі", group: "o" },
+    ],
+  },
+  {
+    id: "spongebob", title: "Губка Боб",
+    groups: { m: { name: "Друзі", color: C.yellow }, k: { name: "Красті Крабс", color: C.red }, o: { name: "Бікіні Боттом", color: C.teal } },
+    cards: [
+      { id: "bob", short: "Губка Боб", name: "Губка Боб", group: "m" },
+      { id: "patrick", short: "Патрік", name: "Патрік Стар", group: "m" },
+      { id: "sandy", short: "Сенді", name: "Сенді Чікс", group: "m" },
+      { id: "gary", short: "Гері", name: "Равлик Гері", group: "m" },
+      { id: "squidward", short: "Сквідвард", name: "Сквідвард", group: "k" },
+      { id: "krabs", short: "Містер Крабс", name: "Містер Крабс", group: "k" },
+      { id: "pearl", short: "Перл", name: "Перл Крабс", group: "k" },
+      { id: "patty", short: "Крабсбургер", name: "Крабсбургер", group: "k" },
+      { id: "plankton", short: "Планктон", name: "Планктон", group: "o" },
+      { id: "karen", short: "Карен", name: "Карен", group: "o" },
+      { id: "puff", short: "Місіс Пафф", name: "Місіс Пафф", group: "o" },
+      { id: "larry", short: "Ларрі", name: "Ларрі Омар", group: "o" },
+      { id: "dutchman", short: "Голландець", name: "Летючий Голландець", group: "o" },
+      { id: "neptune", short: "Нептун", name: "Король Нептун", group: "o" },
+      { id: "squilliam", short: "Сквіліам", name: "Сквіліам", group: "o" },
+      { id: "bubble", short: "Баббл Басс", name: "Баббл Басс", group: "o" },
+    ],
+  },
+  {
+    id: "shrek", title: "Шрек",
+    groups: { s: { name: "Болото", color: C.green }, k: { name: "Королівство", color: C.purple }, f: { name: "Казкові герої", color: C.blue } },
+    cards: [
+      { id: "shrek", short: "Шрек", name: "Шрек", group: "s" },
+      { id: "fiona", short: "Фіона", name: "Принцеса Фіона", group: "s" },
+      { id: "donkey", short: "Віслюк", name: "Віслюк", group: "s" },
+      { id: "puss", short: "Кіт у чоботях", name: "Кіт у чоботях", group: "s" },
+      { id: "dragon", short: "Дракониха", name: "Дракониха", group: "s" },
+      { id: "farquaad", short: "Фаркуад", name: "Лорд Фаркуад", group: "k" },
+      { id: "harold", short: "Гарольд", name: "Король Гарольд", group: "k" },
+      { id: "lillian", short: "Ліліан", name: "Королева Ліліан", group: "k" },
+      { id: "charming", short: "Принц", name: "Чарівний Принц", group: "k" },
+      { id: "godmother", short: "Фея", name: "Фея-хрещена", group: "k" },
+      { id: "rumpel", short: "Румпель", name: "Румпельштільцхен", group: "k" },
+      { id: "artie", short: "Арті", name: "Арті", group: "k" },
+      { id: "merlin", short: "Мерлін", name: "Мерлін", group: "k" },
+      { id: "mirror", short: "Дзеркало", name: "Чарівне Дзеркало", group: "k" },
+      { id: "gingy", short: "Пряничок", name: "Пряничок", group: "f" },
+      { id: "pinocchio", short: "Піноккіо", name: "Піноккіо", group: "f" },
+      { id: "pigs", short: "Поросята", name: "Три Поросята", group: "f" },
+      { id: "wolf", short: "Вовк", name: "Сірий Вовк", group: "f" },
+      { id: "mice", short: "Миші", name: "Сліпі Миші", group: "f" },
+      { id: "snowwhite", short: "Білосніжка", name: "Білосніжка", group: "f" },
+      { id: "cinderella", short: "Попелюшка", name: "Попелюшка", group: "f" },
+      { id: "rapunzel", short: "Рапунцель", name: "Рапунцель", group: "f" },
+      { id: "sleeping", short: "Аврора", name: "Спляча Красуня", group: "f" },
+      { id: "robin", short: "Робін Гуд", name: "Робін Гуд", group: "f" },
+    ],
+  },
+  {
+    id: "simpsons", title: "Сімпсони",
+    groups: { f: { name: "Родина", color: C.yellow }, t: { name: "Спрінгфілд", color: C.blue } },
+    cards: [
+      { id: "homer", short: "Гомер", name: "Гомер Сімпсон", group: "f" },
+      { id: "marge", short: "Мардж", name: "Мардж Сімпсон", group: "f" },
+      { id: "bart", short: "Барт", name: "Барт Сімпсон", group: "f" },
+      { id: "lisa", short: "Ліза", name: "Ліза Сімпсон", group: "f" },
+      { id: "maggie", short: "Меґґі", name: "Меґґі Сімпсон", group: "f" },
+      { id: "abe", short: "Дідусь", name: "Дідусь Ейб", group: "f" },
+      { id: "patty", short: "Патті", name: "Патті Був'є", group: "f" },
+      { id: "selma", short: "Сельма", name: "Сельма Був'є", group: "f" },
+      { id: "milhouse", short: "Мілгаус", name: "Мілгаус", group: "t" },
+      { id: "ned", short: "Фландерс", name: "Нед Фландерс", group: "t" },
+      { id: "burns", short: "Бернс", name: "Містер Бернс", group: "t" },
+      { id: "smithers", short: "Смітерс", name: "Вейлон Смітерс", group: "t" },
+      { id: "krusty", short: "Красті", name: "Клоун Красті", group: "t" },
+      { id: "apu", short: "Апу", name: "Апу", group: "t" },
+      { id: "moe", short: "Мо", name: "Мо Сислак", group: "t" },
+      { id: "barney", short: "Барні", name: "Барні Ґамбл", group: "t" },
+      { id: "wiggum", short: "Віґґам", name: "Шеф Віґґам", group: "t" },
+      { id: "ralph", short: "Ральф", name: "Ральф Віґґам", group: "t" },
+      { id: "nelson", short: "Нельсон", name: "Нельсон", group: "t" },
+      { id: "skinner", short: "Скіннер", name: "Директор Скіннер", group: "t" },
+      { id: "edna", short: "Една", name: "Една Крабапел", group: "t" },
+      { id: "willie", short: "Віллі", name: "Садівник Віллі", group: "t" },
+      { id: "otto", short: "Отто", name: "Водій Отто", group: "t" },
+      { id: "sideshow", short: "Сайдшоу Боб", name: "Сайдшоу Боб", group: "t" },
+    ],
+  },
+  {
+    id: "disney", title: "Disney та Pixar",
+    groups: { d: { name: "Disney", color: C.blue }, p: { name: "Pixar", color: C.orange } },
+    cards: [
+      { id: "mickey", short: "Міккі", name: "Міккі Маус", group: "d" },
+      { id: "donald", short: "Дональд", name: "Дональд Дак", group: "d" },
+      { id: "goofy", short: "Гуфі", name: "Гуфі", group: "d" },
+      { id: "pooh", short: "Вінні", name: "Вінні Пух", group: "d" },
+      { id: "tigger", short: "Тигра", name: "Тигра", group: "d" },
+      { id: "elsa", short: "Ельза", name: "Ельза", group: "d" },
+      { id: "anna", short: "Анна", name: "Анна", group: "d" },
+      { id: "olaf", short: "Олаф", name: "Олаф", group: "d" },
+      { id: "simba", short: "Сімба", name: "Сімба", group: "d" },
+      { id: "timon", short: "Тімон", name: "Тімон", group: "d" },
+      { id: "pumbaa", short: "Пумба", name: "Пумба", group: "d" },
+      { id: "aladdin", short: "Аладдін", name: "Аладдін", group: "d" },
+      { id: "genie", short: "Джин", name: "Джин", group: "d" },
+      { id: "stitch", short: "Стіч", name: "Стіч", group: "d" },
+      { id: "moana", short: "Моана", name: "Моана", group: "d" },
+      { id: "maui", short: "Мауї", name: "Мауї", group: "d" },
+      { id: "woody", short: "Вуді", name: "Шериф Вуді", group: "p" },
+      { id: "buzz", short: "Базз", name: "Базз Лайтер", group: "p" },
+      { id: "nemo", short: "Немо", name: "Немо", group: "p" },
+      { id: "dory", short: "Дорі", name: "Дорі", group: "p" },
+      { id: "mike", short: "Майк", name: "Майк Вазовскі", group: "p" },
+      { id: "sulley", short: "Саллі", name: "Саллі", group: "p" },
+      { id: "mcqueen", short: "Маквін", name: "Блискавка Маквін", group: "p" },
+      { id: "remy", short: "Ремі", name: "Щур Ремі", group: "p" },
+    ],
+  },
+  {
+    id: "animals", title: "Тварини",
+    groups: { m: { name: "Звірі", color: C.orange }, f: { name: "Ферма", color: C.green }, b: { name: "Птахи", color: C.blue }, w: { name: "Вода", color: C.teal } },
+    cards: [
+      { id: "lion", short: "Лев", emoji: "🦁", group: "m" }, { id: "tiger", short: "Тигр", emoji: "🐯", group: "m" },
+      { id: "bear", short: "Ведмідь", emoji: "🐻", group: "m" }, { id: "panda", short: "Панда", emoji: "🐼", group: "m" },
+      { id: "fox", short: "Лисиця", emoji: "🦊", group: "m" }, { id: "wolf", short: "Вовк", emoji: "🐺", group: "m" },
+      { id: "monkey", short: "Мавпа", emoji: "🐵", group: "m" }, { id: "giraffe", short: "Жираф", emoji: "🦒", group: "m" },
+      { id: "elephant", short: "Слон", emoji: "🐘", group: "m" }, { id: "cat", short: "Кіт", emoji: "🐱", group: "f" },
+      { id: "dog", short: "Пес", emoji: "🐶", group: "f" }, { id: "rabbit", short: "Кролик", emoji: "🐰", group: "f" },
+      { id: "mouse", short: "Миша", emoji: "🐭", group: "f" }, { id: "pig", short: "Свиня", emoji: "🐷", group: "f" },
+      { id: "cow", short: "Корова", emoji: "🐮", group: "f" }, { id: "horse", short: "Кінь", emoji: "🐴", group: "f" },
+      { id: "owl", short: "Сова", emoji: "🦉", group: "b" }, { id: "penguin", short: "Пінгвін", emoji: "🐧", group: "b" },
+      { id: "chicken", short: "Курка", emoji: "🐔", group: "b" }, { id: "duck", short: "Качка", emoji: "🦆", group: "b" },
+      { id: "octopus", short: "Восьминіг", emoji: "🐙", group: "w" }, { id: "shark", short: "Акула", emoji: "🦈", group: "w" },
+      { id: "turtle", short: "Черепаха", emoji: "🐢", group: "w" }, { id: "frog", short: "Жаба", emoji: "🐸", group: "w" },
+    ],
+  },
+];
+
+/* ===================================================================== */
+const KEY = "hto-na-kartci-v2";
+const ALPH = "23456789abcdefghjkmnpqrstuvwxyz";
+const $app = document.getElementById("app");
+const $layer = document.getElementById("layer");
+const $toasts = document.getElementById("toasts");
+const BLANK = () => ({ screen: "home", themeId: null, secretId: null, pickId: null, closed: [], room: null, round: 0, pending: null, ans: null, lastAns: null, done: false });
+let S = BLANK();
+let wakeLock = null;
+
+const theme = () => THEMES.find(t => t.id === S.themeId);
+const themeById = id => THEMES.find(t => t.id === id);
+const cardOf = id => theme() && theme().cards.find(c => c.id === id);
+const fullName = c => c.name || c.short;
+const esc = s => String(s).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+const newCode = () => Array.from({ length: 4 }, () => ALPH[Math.floor(Math.random() * ALPH.length)]).join("");
+const joinUrl = code => SHARE_URL ? `${SHARE_URL}#room-${code}` : "";
+
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+function load() { try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { return null; } }
+
+function toast(text) {
+  const el = document.createElement("div");
+  el.className = "toast"; el.textContent = text;
+  $toasts.replaceChildren(el);
+  setTimeout(() => { if (el.parentNode) el.remove(); }, 3200);
+}
+
+/* ---------- cards ---------- */
+function initials(c) {
+  const skip = ["Лорд", "Король", "Королева", "Принцеса", "Містер", "Місіс", "Шеф", "Директор", "Клоун", "Садівник", "Водій", "Дідусь", "Шериф", "Щур", "Равлик", "Чарівний", "Чарівне"];
+  const words = fullName(c).split(/\s+/).filter(w => /^\p{Lu}/u.test(w));
+  const parts = words.length > 1 ? words.filter(w => !skip.includes(w)) : words;
+  return parts.slice(0, 2).map(w => w[0]).join("").toUpperCase();
+}
+function faces(c, t = theme()) {
+  const color = (t.groups[c.group] || {}).color || C.violet;
+  const art = c.img
+    ? `<img src="${esc(c.img)}" alt="" onerror="this.remove()">`
+    : c.emoji ? `<div class="mono emoji">${c.emoji}</div>` : `<div class="mono">${esc(initials(c))}</div>`;
+  return `<div class="face front" style="--c:${color}">${art}<div class="name">${esc(c.short)}</div></div>
+          <div class="face back"><div class="sun"><b>?</b></div><div class="tag">${esc(c.short)}</div></div>`;
+}
+const cardHTML = (c, cls = "") => `<button class="card ${cls}" data-id="${c.id}" aria-label="${esc(fullName(c))}"><div class="inner">${faces(c)}</div></button>`;
+const staticCard = (c, t, cls = "big") => `<div class="${cls}"><div class="inner" style="position:absolute;inset:0">${faces(c, t)}</div></div>`;
+
+function bump(el) {
+  el.classList.remove("just"); void el.offsetWidth; el.classList.add("just");
+  clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("just"), 1100);
+}
+
+/* =====================================================================
+   КІМНАТА: два телефони бачать одне одного через публічний MQTT-сервер.
+   Кожен гравець тримає на сервері свій стан (тема, раунд, скільки карток відкрито,
+   спроба вгадати, відповідь) у топіку  hto-na-kartci/v1/<код>/<id гравця>.
+   Свого персонажа ніхто не надсилає: перевіряє його телефон-власник.
+   ===================================================================== */
+const PID = (() => {
+  const make = () => Math.random().toString(36).slice(2, 10);
+  try { let id = localStorage.getItem("hk-pid"); if (!id) { id = make(); localStorage.setItem("hk-pid", id); } return id; }
+  catch (e) { return make(); }
+})();
+let net = null, opp = null, netOk = false, lastSent = "";
+
+function connectRoom() {
+  const code = S.room && S.room.code; if (!code) return;
+  if (net && net.code === code) return;
+  disconnectRoom();
+  if (!window.mqtt) { refreshRoomUI(); return; }
+  const n = { code, base: `hto-na-kartci/v1/${code}/`, peers: new Map(), client: null, tries: 0, timer: null };
+  net = n; lastSent = "";
+  const open = () => {
+    const url = BROKERS[n.tries % BROKERS.length];
+    const client = mqtt.connect(url, {
+      clientId: "hk_" + PID + "_" + Math.random().toString(36).slice(2, 6),
+      clean: true, connectTimeout: 7000, reconnectPeriod: 3000, keepalive: 20,
+      will: { topic: n.base + PID, payload: "", retain: true, qos: 1 },
+    });
+    n.client = client;
+    let ever = false;
+    client.on("connect", () => {
+      if (net !== n || n.client !== client) return;
+      ever = true; netOk = true; lastSent = "";
+      client.subscribe(n.base + "+", { qos: 1 });
+      pushPresence(); refreshRoomUI();
+    });
+    client.on("close", () => {
+      if (net !== n || n.client !== client) return;
+      netOk = false; refreshRoomUI();
+      if (!ever && n.tries < 5) {           // цей сервер не відповідає: пробуємо запасний
+        n.tries++; client.end(true);
+        setTimeout(() => { if (net === n) open(); }, 400);
+      }
+    });
+    client.on("message", (topic, payload) => {
+      if (net !== n || n.client !== client || !topic.startsWith(n.base)) return;
+      const pid = topic.slice(n.base.length);
+      if (pid === PID) return;
+      let data = null;
+      try { data = payload && payload.length ? JSON.parse(payload.toString()) : null; } catch (e) {}
+      if (data && data.v === 1) n.peers.set(pid, { presence: data, at: Date.now() });
+      else n.peers.delete(pid);
+      pickOpp();
+    });
+  };
+  open();
+  n.timer = setInterval(() => { lastSent = ""; pushPresence(); pickOpp(); }, 12000);   // «я ще тут»
+}
+function disconnectRoom() {
+  const n = net; net = null; opp = null; netOk = false;
+  if (!n) return;
+  clearInterval(n.timer);
+  try { n.client.publish(n.base + PID, "", { retain: true, qos: 1 }); } catch (e) {}
+  const c = n.client;
+  setTimeout(() => { try { c.end(); } catch (e) {} }, 300);
+}
+function pickOpp() {
+  if (!net) return;
+  const now = Date.now(); let best = null;
+  for (const p of net.peers.values()) {
+    if (now - p.at > 45000) continue;          // давно мовчить: вважаємо, що вийшов
+    if (!best || p.at > best.at) best = p;
+  }
+  opp = best;
+  onOpp();
+}
+function pushPresence() {
+  if (!net || !netOk) return;
+  const t = theme();
+  const msg = JSON.stringify({
+    v: 1, role: S.room ? S.room.role : null, theme: S.themeId || null, round: S.round,
+    ready: !!S.secretId, done: !!S.done,
+    left: t ? t.cards.length - S.closed.length : null, total: t ? t.cards.length : null,
+    g: S.pending ? { n: S.pending.n, id: S.pending.id, r: S.round } : null,
+    a: S.ans || null,
+  });
+  if (msg === lastSent) return;
+  lastSent = msg;
+  try { net.client.publish(net.base + PID, msg, { retain: true, qos: 1 }); } catch (e) {}
+}
+function oppText() {
+  if (!S.room) return "";
+  if (!window.mqtt) return "Немає зв'язку. Перевір інтернет";
+  if (!net || !netOk) return "Підключаємось…";
+  if (!opp) return "Чекаємо суперника…";
+  const p = opp.presence || {};
+  if (p.round !== S.round) return "Суперник підключається…";
+  if (!p.ready) return "Суперник загадує персонажа…";
+  if (p.done) return "Суперник завершив раунд";
+  return `Суперник: відкрито ${p.left} з ${p.total}`;
+}
+function roomState() { return !S.room ? "" : opp && (opp.presence || {}).round === S.round ? "ok" : "wait"; }
+function refreshRoomUI() {
+  document.querySelectorAll("[data-room-status]").forEach(el => {
+    el.className = "status " + roomState();
+    el.innerHTML = `<span class="dot"></span><span></span>`;
+    el.lastChild.textContent = oppText();
+  });
+  updateCount();
+}
+
+function onOpp() {
+  refreshRoomUI();
+  if (!opp) return;
+  const p = opp.presence || {};
+  if (p.v !== 1) return;
+  const known = typeof p.theme === "string" && !!themeById(p.theme);
+
+  // суперник почав новий раунд (або ми щойно зайшли в кімнату)
+  if (known && typeof p.round === "number" && (p.round > S.round || (S.room && S.room.role === "guest" && !S.themeId))) {
+    const first = !S.themeId;
+    startRound(p.theme, p.round);
+    toast(first ? `Ти в кімнаті! Тема: ${theme().title}` : `Суперник почав нову гру: ${theme().title}`);
+    return;
+  }
+  if (known && p.round === S.round && p.theme !== S.themeId && S.room && S.room.role === "guest" && !S.secretId) {
+    startRound(p.theme, p.round); return;
+  }
+
+  // суперник пробує вгадати мого персонажа
+  if (p.g && p.g.r === S.round && S.secretId) {
+    const key = p.g.r + ":" + p.g.n;
+    if (key !== S.lastAns) {
+      S.lastAns = key;
+      const ok = p.g.id === S.secretId;
+      S.ans = { n: p.g.n, ok, r: S.round };
+      const c = cardOf(p.g.id);
+      if (ok) S.done = true;
+      save(); pushPresence();
+      if (ok) showLose(p.g.id);
+      else if (c) toast(`Суперник спитав «Це ${fullName(c)}?» Ні, не вгадав!`);
+    }
+  }
+
+  // відповідь на мою спробу
+  if (S.pending && p.a && p.a.n === S.pending.n && p.a.r === S.round) {
+    const id = S.pending.id; S.pending = null;
+    if (p.a.ok) { S.done = true; save(); pushPresence(); showWin(id, true); }
+    else { closeSheet(); closeCard(id); toast(`Ні, це не ${cardOf(id).short}. Картку закрито.`); }
+  }
+}
+
+function startRound(themeId, round) {
+  Object.assign(S, { themeId, round, secretId: null, pickId: null, closed: [], pending: null, ans: null, done: false, screen: "pick" });
+  render();
+}
+function createRoom(themeId) {
+  S = Object.assign(BLANK(), { room: { code: newCode(), role: "host" }, themeId, round: 1, screen: "lobby" });
+  render(); connectRoom();
+}
+function joinRoom(code) {
+  S = Object.assign(BLANK(), { room: { code, role: "guest" }, round: 0, screen: "lobby" });
+  render(); connectRoom();
+}
+async function leaveRoom() {
+  disconnectRoom();
+  S.room = null; save();
+}
+
+/* ---------- screens ---------- */
+function render() {
+  closeSheet();
+  const n = S.themeId ? theme().cards.length : 24;
+  $app.style.setProperty("--rows-p", Math.ceil(n / 4));
+  $app.style.setProperty("--rows-l", Math.ceil(n / 6));
+  if (S.screen === "lobby") renderLobby();
+  else if (S.screen === "pick" && S.themeId) renderPick();
+  else if (S.screen === "play" && S.secretId) renderPlay();
+  else { S.screen = "home"; renderHome(); }
+  setWake(S.screen === "play");
+  save(); pushPresence();
+}
+
+function renderHome() {
+  const t = theme();
+  const inGame = t && S.secretId && !S.done;
+  $app.style.gridTemplateRows = "1fr";
+  $app.innerHTML = `
+    <div class="home">
+      <div class="hero">
+        <h1>Хто на <span>картці?</span></h1>
+        <p>Створи кімнату, дай суперникові відсканувати QR-код, і кожен грає зі свого телефона. Питання ставите вголос, а тих, хто не підходить, закриваєте тапом.</p>
+      </div>
+      ${S.room ? `
+        <div class="panel hot">
+          <div><b>Кімната ${esc(S.room.code.toUpperCase())}</b><span data-room-text></span></div>
+          <button class="mini-btn" id="showqr">QR</button>
+          <button class="mini-btn" id="leave">Вийти</button>
+        </div>` : ""}
+      ${inGame ? `
+        <button class="panel" id="resume">
+          <div><b>Продовжити гру</b><span>${esc(t.title)} · відкрито ${t.cards.length - S.closed.length} з ${t.cards.length}</span></div>
+          <div class="go">→</div>
+        </button>` : ""}
+      <p class="label">${S.room ? "Нова гра в цій кімнаті: обери тему" : "Обери тему, щоб створити кімнату"}</p>
+      <div class="themes">
+        ${THEMES.map(th => `
+          <button class="theme" data-theme="${th.id}">
+            <div class="fan">${[0, Math.floor(th.cards.length / 2), th.cards.length - 1].map(i => staticCard(th.cards[i], th, "chip")).join("")}</div>
+            <div><b>${esc(th.title)}</b><span>${th.cards.length} карток · ${Object.values(th.groups).map(g => g.name).join(", ")}</span></div>
+            <div class="go">→</div>
+          </button>`).join("")}
+      </div>
+      ${S.room ? "" : `<div class="row-btns"><button class="btn ghost" id="havecode">Маю код кімнати</button></div>`}
+      <p class="label">Як грати</p>
+      <ol class="rules">
+        <li>Один створює кімнату, другий сканує QR-код камерою телефона або вводить код.</li>
+        <li>Кожен загадує свого персонажа. Суперник його не бачить.</li>
+        <li>По черзі питаєте вголос те, на що можна відповісти «так» чи «ні». Невідповідних закриваєте тапом.</li>
+        <li>Знаєш відповідь? Тисни «Вгадати». Гра сама перевірить у суперника.</li>
+      </ol>
+    </div>`;
+  const rt = $app.querySelector("[data-room-text]");
+  if (rt) rt.textContent = oppText();
+  $app.querySelectorAll("[data-theme]").forEach(b => b.onclick = () => {
+    if (S.room) startRound(b.dataset.theme, S.round + 1);
+    else createRoom(b.dataset.theme);
+  });
+  const on = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = fn; };
+  on("resume", () => { S.screen = "play"; render(); });
+  on("havecode", openCodeSheet);
+  on("showqr", openQrSheet);
+  on("leave", async () => { await leaveRoom(); render(); toast("Ти вийшов із кімнати"); });
+}
+
+function qrBlock(code) {
+  const url = joinUrl(code);
+  return `
+    <div class="qr-card"><div class="qr-box" id="qr">${url ? "" : "QR-код з'явиться, коли гра відкрита з сайту"}</div></div>
+    <div class="code">${esc(code.toUpperCase())}</div>
+    <p class="hint">Суперник наводить камеру телефона на QR-код, і гра відкривається одразу в цій кімнаті. Або хай введе код на головному екрані.</p>
+    ${url ? `<div class="linkline"><input id="linkfield" readonly value="${esc(url)}" aria-label="Посилання на кімнату"><button class="mini-btn" id="copy">Копіювати</button></div>` : ""}
+    <div class="status" data-room-status></div>`;
+}
+function drawQr(code) {
+  const box = document.getElementById("qr"); const url = joinUrl(code);
+  if (!box || !url) return;
+  if (window.QRCode) {
+    box.textContent = "";
+    try { new QRCode(box, { text: url, width: 480, height: 480, colorDark: "#160A2C", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.M }); }
+    catch (e) { box.textContent = url; }
+  } else box.textContent = url;
+  const copy = document.getElementById("copy");
+  if (copy) copy.onclick = () => {
+    const f = document.getElementById("linkfield");
+    const fallback = () => { f.focus(); f.select(); toast("Виділено. Скопіюй вручну"); };
+    try { navigator.clipboard.writeText(url).then(() => toast("Посилання скопійовано"), fallback); } catch (e) { fallback(); }
+  };
+}
+
+function renderLobby() {
+  const t = theme();
+  const code = S.room ? S.room.code : "";
+  $app.style.gridTemplateRows = "";
+  $app.innerHTML = `
+    <div class="bar">
+      <button class="icon-btn" id="back" aria-label="На головну">←</button>
+      <h1>Кімната<span class="sub">${t ? "Тема: " + esc(t.title) : "Підключення до кімнати"}</span></h1>
+    </div>
+    <div class="lobby">${qrBlock(code)}</div>
+    <div class="tray">
+      <button class="btn ghost" id="solo">Без суперника</button>
+      <button class="btn primary" id="go" style="flex:1" ${t ? "" : "disabled"}>Загадати персонажа →</button>
+    </div>`;
+  drawQr(code); refreshRoomUI();
+  document.getElementById("back").onclick = () => { S.screen = "home"; render(); };
+  document.getElementById("go").onclick = () => { if (theme()) { S.screen = "pick"; render(); } };
+  document.getElementById("solo").onclick = async () => {
+    const th = S.themeId || THEMES[0].id;
+    await leaveRoom();
+    startRound(th, 1);
+  };
+}
+
+function renderPick() {
+  const t = theme();
+  $app.style.gridTemplateRows = "";
+  $app.innerHTML = `
+    <div class="bar">
+      <button class="icon-btn" id="back" aria-label="На головну">←</button>
+      <h1>Загадай персонажа<span class="sub ${S.room ? "live" : ""}" id="sub">${esc(t.title)} · суперник не повинен бачити екран</span></h1>
+    </div>
+    <div class="board" id="board">${t.cards.map(c => cardHTML(c, c.id === S.pickId ? "picked" : "")).join("")}</div>
+    <div class="tray">
+      <button class="btn" id="rand">🎲 Випадково</button>
+      <button class="btn primary" id="ok" style="flex:1" ${S.pickId ? "" : "disabled"}>${S.pickId ? "Загадати: " + esc(cardOf(S.pickId).short) : "Тапни картку"}</button>
+    </div>`;
+  updateCount();
+  const pick = id => {
+    S.pickId = id;
+    $app.querySelectorAll(".card").forEach(el => el.classList.toggle("picked", el.dataset.id === id));
+    const ok = document.getElementById("ok");
+    ok.disabled = false; ok.textContent = "Загадати: " + cardOf(id).short;
+    save();
+  };
+  document.getElementById("board").onclick = e => { const el = e.target.closest(".card"); if (el) pick(el.dataset.id); };
+  document.getElementById("rand").onclick = () => {
+    const pool = t.cards.filter(c => c.id !== S.pickId);
+    const c = pool[Math.floor(Math.random() * pool.length)];
+    pick(c.id);
+    $app.querySelector(`[data-id="${c.id}"]`).scrollIntoView({ block: "nearest", behavior: "smooth" });
+  };
+  document.getElementById("ok").onclick = () => {
+    if (!S.pickId) return;
+    Object.assign(S, { secretId: S.pickId, pickId: null, closed: [], done: false, pending: null, ans: null, screen: "play" });
+    render();
+  };
+  document.getElementById("back").onclick = () => { S.screen = "home"; render(); };
+}
+
+let peekTimer = null;
+function renderPlay() {
+  const t = theme();
+  $app.style.gridTemplateRows = "";
+  $app.innerHTML = `
+    <div class="bar">
+      <button class="icon-btn" id="menu" aria-label="Меню">☰</button>
+      <h1>${esc(t.title)}<span class="sub" id="sub"></span></h1>
+      <div class="counter" id="count"></div>
+    </div>
+    <div class="board" id="board">${t.cards.map(c => cardHTML(c, S.closed.includes(c.id) ? "down" : "")).join("")}</div>
+    <div class="tray">
+      <button class="secret hidden" id="secret" aria-label="Показати мого персонажа"></button>
+      <button class="btn primary" id="guess">Вгадати</button>
+    </div>`;
+  drawSecret(false);
+  updateCount();
+  document.getElementById("board").onclick = e => {
+    const el = e.target.closest(".card"); if (!el) return;
+    const id = el.dataset.id;
+    S.closed = S.closed.includes(id) ? S.closed.filter(x => x !== id) : [...S.closed, id];
+    el.classList.toggle("down", S.closed.includes(id));
+    bump(el);
+    if (navigator.vibrate) try { navigator.vibrate(8); } catch (e) {}
+    updateCount(); save(); pushPresence();
+  };
+  document.getElementById("secret").onclick = () => drawSecret(document.getElementById("secret").classList.contains("hidden"));
+  document.getElementById("menu").onclick = openMenu;
+  document.getElementById("guess").onclick = openGuess;
+}
+
+function closeCard(id) {
+  if (!S.closed.includes(id)) S.closed.push(id);
+  const el = $app.querySelector(`.board [data-id="${id}"]`);
+  if (el && !el.classList.contains("down")) { el.classList.add("down"); bump(el); }
+  updateCount(); save(); pushPresence();
+}
+
+function drawSecret(show) {
+  const el = document.getElementById("secret"); if (!el) return;
+  clearTimeout(peekTimer);
+  const c = cardOf(S.secretId);
+  el.classList.toggle("hidden", !show);
+  el.innerHTML = show
+    ? `${staticCard(c, theme(), "mini")}<div class="txt"><small>Твій персонаж</small><strong>${esc(fullName(c))}</strong></div>`
+    : `<div class="mini">?</div><div class="txt"><small>Твій персонаж</small><strong>Сховано · торкнись, щоб глянути</strong></div>`;
+  if (show) peekTimer = setTimeout(() => drawSecret(false), 4000);
+}
+
+function updateCount() {
+  const t = theme();
+  const sub = document.getElementById("sub");
+  const rt = document.querySelector("[data-room-text]");
+  if (rt) rt.textContent = oppText();
+  if (!t) return;
+  const open = t.cards.length - S.closed.length;
+  const el = document.getElementById("count");
+  if (el) el.innerHTML = `<b>${open}</b> / ${t.cards.length}`;
+  const g = document.getElementById("guess");
+  if (g) g.classList.toggle("pulse", open === 1);
+  if (!sub) return;
+  const room = S.room ? oppText() : "";
+  if (S.screen === "pick") { sub.textContent = room || `${t.title} · суперник не повинен бачити екран`; return; }
+  sub.classList.toggle("live", !!room && open > 1);
+  sub.textContent = open === 1 ? "Лишився один. Тисни «Вгадати»!" : open === 0 ? "Усі закриті. Підніми якусь назад" : (room || "Тапни картку, щоб закрити");
+}
+
+/* ---------- sheets ---------- */
+function openSheet(html, bind) {
+  $layer.innerHTML = `<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`;
+  document.getElementById("scrim").onclick = e => { if (e.target.id === "scrim") { if (S.pending) cancelPending(); closeSheet(); } };
+  bind && bind($layer);
+}
+function closeSheet() { $layer.innerHTML = ""; }
+
+function openCodeSheet() {
+  openSheet(`
+    <h2>Увійти в кімнату</h2>
+    <p class="hint">Введи код, який бачить суперник під своїм QR-кодом.</p>
+    <form id="codeform" class="list" autocomplete="off">
+      <input class="codein" id="codein" maxlength="6" inputmode="text" autocapitalize="characters" spellcheck="false" placeholder="K7X2" aria-label="Код кімнати">
+      <button class="btn primary" type="submit">Увійти</button>
+    </form>`,
+    l => {
+      const f = l.querySelector("#codeform"), inp = l.querySelector("#codein");
+      setTimeout(() => inp.focus(), 50);
+      f.onsubmit = e => {
+        e.preventDefault();
+        const code = inp.value.trim().toLowerCase().replace(/[^a-z0-9]/g, "");
+        if (code.length < 3) { toast("Код має 4 символи"); return; }
+        joinRoom(code);
+      };
+    });
+}
+
+function openQrSheet() {
+  if (!S.room) return;
+  openSheet(`<div class="lobby">${qrBlock(S.room.code)}</div><button class="btn" id="closeqr">Закрити</button>`,
+    l => { drawQr(S.room.code); refreshRoomUI(); l.querySelector("#closeqr").onclick = closeSheet; });
+}
+
+function openMenu() {
+  openSheet(`
+    <h2>Меню</h2>
+    <div class="list">
+      <button class="menu-btn" data-a="again"><i>↻</i>Нова гра, та сама тема</button>
+      <button class="menu-btn" data-a="lift"><i>↑</i>Підняти всі картки</button>
+      <button class="menu-btn" data-a="home"><i>☰</i>Змінити тему</button>
+      ${S.room ? `<button class="menu-btn" data-a="qr"><i>▦</i>QR-код кімнати ${esc(S.room.code.toUpperCase())}</button>` : ""}
+      <button class="menu-btn" data-a="close"><i>✕</i>Закрити меню</button>
+    </div>`,
+    l => l.querySelectorAll("[data-a]").forEach(b => b.onclick = () => {
+      const a = b.dataset.a;
+      if (a === "again") startRound(S.themeId, S.round + 1);
+      else if (a === "lift") { S.closed = []; closeSheet(); $app.querySelectorAll(".card.down").forEach(c => { c.classList.remove("down"); }); updateCount(); save(); pushPresence(); }
+      else if (a === "home") { S.screen = "home"; render(); }
+      else if (a === "qr") openQrSheet();
+      else closeSheet();
+    }));
+}
+
+function openGuess() {
+  const t = theme();
+  const open = t.cards.filter(c => !S.closed.includes(c.id));
+  const list = open.length ? open : t.cards;
+  openSheet(`
+    <h2>Кого загадав суперник?</h2>
+    <div class="guess-grid" id="gg">${list.map(c => cardHTML(c)).join("")}</div>
+    <button class="btn" id="cancel">Скасувати</button>`,
+    l => {
+      l.querySelector("#gg").onclick = e => { const el = e.target.closest(".card"); if (el) askGuess(el.dataset.id); };
+      l.querySelector("#cancel").onclick = closeSheet;
+    });
+}
+
+function oppReady() {
+  const p = opp && opp.presence;
+  return !!(net && netOk && p && p.v === 1 && p.round === S.round && p.ready && !p.done);
+}
+function cancelPending() { S.pending = null; save(); pushPresence(); }
+
+function askGuess(id) {
+  const c = cardOf(id);
+  if (oppReady()) {
+    S.pending = { n: Date.now(), id }; save(); pushPresence();
+    openSheet(`
+      <div class="ask">
+        ${staticCard(c, theme())}
+        <p>Питаємо суперника: <b>«Це ${esc(fullName(c))}?»</b></p>
+        <div class="spinner" aria-label="Чекаємо відповіді"></div>
+      </div>
+      <div class="row" id="manual" hidden>
+        <button class="btn" id="no">Ні</button>
+        <button class="btn primary" id="yes">Так, вгадав!</button>
+      </div>
+      <button class="btn ghost" id="cancel">Скасувати</button>`,
+      l => {
+        l.querySelector("#cancel").onclick = () => { cancelPending(); closeSheet(); };
+        bindManual(l, id);
+        setTimeout(() => { const m = l.querySelector("#manual"); if (m && S.pending && S.pending.id === id) { m.hidden = false; } }, 8000);
+      });
+    return;
+  }
+  openSheet(`
+    <div class="ask">
+      ${staticCard(c, theme())}
+      <p>Спитай уголос: <b>«Це ${esc(fullName(c))}?»</b></p>
+    </div>
+    <div class="row">
+      <button class="btn" id="no">Ні, не вгадав</button>
+      <button class="btn primary" id="yes">Так, вгадав!</button>
+    </div>`, l => bindManual(l, id));
+}
+function bindManual(l, id) {
+  const yes = l.querySelector("#yes"), no = l.querySelector("#no");
+  if (yes) yes.onclick = () => { S.pending = null; S.done = true; save(); pushPresence(); showWin(id, false); };
+  if (no) no.onclick = () => { S.pending = null; closeSheet(); closeCard(id); };
+}
+
+function resultButtons(l) {
+  l.querySelector("#again").onclick = () => startRound(S.themeId, S.round + 1);
+  l.querySelector("#theme").onclick = () => { S.screen = "home"; render(); };
+}
+function showWin(guessedId, checked) {
+  const t = theme();
+  openSheet(`
+    <div class="result">
+      <h2 class="win">Ти вгадав!</h2>
+      <div class="pair">
+        <figure>${staticCard(cardOf(guessedId), t)}<figcaption>У суперника</figcaption></figure>
+        <figure>${staticCard(cardOf(S.secretId), t)}<figcaption>У тебе</figcaption></figure>
+      </div>
+      <p class="hint">${checked ? "Гра перевірила відповідь у суперника. " : ""}Закрито карток: ${S.closed.length} з ${t.cards.length}</p>
+    </div>
+    <div class="row"><button class="btn" id="theme">Інша тема</button><button class="btn primary" id="again">Ще раз</button></div>`, resultButtons);
+}
+function showLose(guessedId) {
+  const t = theme();
+  openSheet(`
+    <div class="result">
+      <h2>Суперник вгадав</h2>
+      <div class="pair">
+        <figure>${staticCard(cardOf(guessedId), t)}<figcaption>Твій персонаж</figcaption></figure>
+      </div>
+      <p class="hint">Наступного разу пощастить. Почнете ще раз?</p>
+    </div>
+    <div class="row"><button class="btn" id="theme">Інша тема</button><button class="btn primary" id="again">Ще раз</button></div>`, resultButtons);
+}
+
+/* ---------- keep screen awake while playing ---------- */
+async function setWake(on) {
+  try {
+    if (on && !wakeLock && "wakeLock" in navigator && document.visibilityState === "visible") {
+      wakeLock = await navigator.wakeLock.request("screen");
+      wakeLock.addEventListener("release", () => { wakeLock = null; });
+    } else if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; }
+  } catch (e) { wakeLock = null; }
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") setWake(S.screen === "play"); });
+
+/* ---------- boot ---------- */
+function hashCode() {
+  const m = (location.hash || "").match(/^#room-([a-z0-9]{3,8})$/i);
+  return m ? m[1].toLowerCase() : null;
+}
+function start() {
+  const saved = load();
+  if (saved && saved.screen) {
+    S = Object.assign(BLANK(), saved);
+    if (S.themeId && !themeById(S.themeId)) S = BLANK();
+  }
+  const code = hashCode();
+  if (code && !(S.room && S.room.code === code)) { joinRoom(code); }
+  else { render(); if (S.room) connectRoom(); }
+}
+window.addEventListener("hashchange", () => { const code = hashCode(); if (code && !(S.room && S.room.code === code)) joinRoom(code); });
+start();
+</script>
+</body>
+</html>
