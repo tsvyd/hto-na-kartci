@@ -102,7 +102,14 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--aqua); outl
   background: linear-gradient(155deg, rgba(255,255,255,.22) 0%, rgba(255,255,255,0) 42%), var(--c);
   display: grid; grid-template-rows: 1fr auto;
 }
-.front img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.front img.photo {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; object-position: 50% 18%;
+  background: var(--c); opacity: 0; transition: opacity .25s;
+}
+.front img.photo.ok { opacity: 1; }
+.front .name { z-index: 1; }
+.front:has(img.photo.ok) .name { background: linear-gradient(transparent, rgba(20,6,40,.85)); padding-top: 14px; }
 .mono {
   display: grid; place-items: center;
   font-family: var(--font-display); font-weight: 800;
@@ -553,6 +560,131 @@ const EMO = {
   disney: { mickey: "🐭", donald: "🦆", goofy: "🐶", pooh: "🧸", tigger: "🐯", olaf: "⛄", simba: "🦁", timon: "🦦", pumbaa: "🐗",
     genie: "🧞", stitch: "👽", nemo: "🐠", dory: "🐟", mike: "👁️", sulley: "👹", mcqueen: "🏎️", remy: "🐀" },
 };
+/* Картинки персонажів: прямі посилання на фан-вікі (Fandom / Wikipedia). */
+const PHOTOS = {
+  hp: {
+    harry: "https://static.wikia.nocookie.net/harrypotter/images/c/ce/Harry_Potter_DHF1.jpg",
+    hermione: "https://static.wikia.nocookie.net/harrypotter/images/3/34/Hermione_Granger.jpg",
+    ron: "https://static.wikia.nocookie.net/harrypotter/images/4/44/Ronald_Weasley_DHF1.jpg",
+    ginny: "https://static.wikia.nocookie.net/harrypotter/images/8/8b/Ginny_Weasley_hbp_promo.jpg",
+    neville: "https://static.wikia.nocookie.net/harrypotter/images/b/ba/Neville_Longbottom_DHF2_promo_2.jpg",
+    dumbledore: "https://static.wikia.nocookie.net/harrypotter/images/7/75/Albus_Dumbledore_%28HBPF_promo%29.jpg",
+    mcgonagall: "https://static.wikia.nocookie.net/harrypotter/images/6/65/ProfessorMcGonagall-HBP.jpg",
+    hagrid: "https://static.wikia.nocookie.net/harrypotter/images/f/fe/Rubeus_Hagrid.png",
+    sirius: "https://static.wikia.nocookie.net/harrypotter/images/b/bc/OOTP_promo_front_closeup_Sirius_Black.jpg",
+    lupin: "https://static.wikia.nocookie.net/harrypotter/images/e/e2/Remus_Lupin_Deathly_Hallows_promo_image.jpg",
+    draco: "https://static.wikia.nocookie.net/harrypotter/images/7/7e/Draco_Malfoy_TDH.png",
+    snape: "https://static.wikia.nocookie.net/harrypotter/images/a/a3/Severus_Snape.jpg",
+    lucius: "https://static.wikia.nocookie.net/harrypotter/images/b/b4/Lucius_Malfoy_BoH.png",
+    bellatrix: "https://static.wikia.nocookie.net/harrypotter/images/1/14/BellatrixLestrange.png",
+    voldemort: "https://static.wikia.nocookie.net/harrypotter/images/9/97/Voldemort_Headshot_DHF1.png",
+    umbridge: "https://static.wikia.nocookie.net/harrypotter/images/4/4e/Dolores_Umbridge_DHF1_promotional_image.jpg",
+    slughorn: "https://static.wikia.nocookie.net/harrypotter/images/a/a1/Horace_Slughorn_%28HBP_promo%29_1-1.jpg",
+    luna: "https://static.wikia.nocookie.net/harrypotter/images/e/ed/Luna_Lovegood.jpg",
+    cho: "https://static.wikia.nocookie.net/harrypotter/images/1/1e/Cho_Chang.jpg",
+    trelawney: "https://static.wikia.nocookie.net/harrypotter/images/5/5d/Sybill_Trelawney.JPG",
+    cedric: "https://static.wikia.nocookie.net/harrypotter/images/9/90/Cedric_Diggory_Profile.png",
+    tonks: "https://static.wikia.nocookie.net/harrypotter/images/c/c8/Nymphadora_Tonks_DH_promo_headshot_.jpg",
+    moody: "https://static.wikia.nocookie.net/harrypotter/images/4/4d/MoodyProfile.png",
+    dobby: "https://static.wikia.nocookie.net/harrypotter/images/8/82/Dobby.jpg",
+  },
+  spongebob: {
+    bob: "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a2/SpongeBob_character.svg/330px-SpongeBob_character.svg.png",
+    patrick: "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/28/Patrick_Star_character.png/330px-Patrick_Star_character.png",
+    sandy: "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/95/Sandy_Cheeks_%28transparent%29.png/330px-Sandy_Cheeks_%28transparent%29.png",
+    gary: "https://static.wikia.nocookie.net/spongebob/images/9/96/300px-SpongeBob_SquarePants_Gary_the_Snail_Transparent_PNG.png",
+    squidward: "https://static.wikia.nocookie.net/spongebob/images/4/49/Squidward_unhappy_stock_art.png",
+    krabs: "https://upload.wikimedia.org/wikipedia/commons/c/ce/Mr_Krabs_character.png",
+    pearl: "https://static.wikia.nocookie.net/spongebob/images/e/ef/SpongeBob_SquarePants_-_Pearl_Krabs_promo_art.png",
+    patty: "https://static.wikia.nocookie.net/spongebob/images/6/65/Krabby_Patty_stock_art.png",
+    plankton: "https://static.wikia.nocookie.net/spongebob/images/6/6b/EvilPlankton24.png",
+    karen: "https://static.wikia.nocookie.net/spongebob/images/1/18/Karen-blue-form-stock-art.png",
+    puff: "https://static.wikia.nocookie.net/spongebob/images/2/23/Mrs._Puff_stock_art.png",
+    larry: "https://static.wikia.nocookie.net/spongebob/images/0/05/Larry_the_Lobster_stock_image_standing.png",
+    dutchman: "https://static.wikia.nocookie.net/spongebob/images/b/ba/Flying_Dutchman.png",
+    neptune: "https://static.wikia.nocookie.net/spongebob/images/a/a2/King_Neptune_model_pose.png",
+    squilliam: "https://static.wikia.nocookie.net/spongebob/images/7/7a/Squilliam_model_pose_transparent.png",
+    bubble: "https://static.wikia.nocookie.net/spongebob/images/b/ba/Bubble_Bass_model.png",
+  },
+  shrek: {
+    shrek: "https://static.wikia.nocookie.net/shrek/images/9/9b/GoodShrekImage.png",
+    fiona: "https://static.wikia.nocookie.net/shrek/images/5/5a/Fiona_Ogre_Forever_After_Portrait.png",
+    donkey: "https://static.wikia.nocookie.net/shrek/images/b/b4/Donkey_%28Shrek_2%29.png",
+    puss: "https://static.wikia.nocookie.net/shrek/images/c/c6/PussInBoots2022.webp",
+    dragon: "https://static.wikia.nocookie.net/shrek/images/1/19/Dragon_Forever_After_transparent.png",
+    farquaad: "https://static.wikia.nocookie.net/shrek/images/2/2d/Farquaad_portrait.png",
+    harold: "https://static.wikia.nocookie.net/shrek/images/f/fe/HaroldTransparent.png",
+    lillian: "https://static.wikia.nocookie.net/shrek/images/c/c5/LillianTransparent.png",
+    charming: "https://static.wikia.nocookie.net/shrek/images/0/0d/Prince_Charming_transparent.png",
+    godmother: "https://static.wikia.nocookie.net/shrek/images/f/f9/Fairygodmother.png",
+    rumpel: "https://static.wikia.nocookie.net/shrek/images/3/33/Stiltskin.png",
+    artie: "https://static.wikia.nocookie.net/shrek/images/8/80/Arthur_transparent.png",
+    merlin: "https://static.wikia.nocookie.net/shrek/images/0/06/MerlinTransparent.png",
+    mirror: "https://static.wikia.nocookie.net/shrek/images/8/8d/MagicMirrorTransparent.png",
+    gingy: "https://static.wikia.nocookie.net/shrek/images/6/61/GingerbreadManTransparent.png",
+    pinocchio: "https://static.wikia.nocookie.net/shrek/images/b/b7/PinocchioTransparent.png",
+    pigs: "https://static.wikia.nocookie.net/shrek/images/e/e6/ThreePigsTransparent.png",
+    wolf: "https://static.wikia.nocookie.net/shrek/images/7/7f/Png-clipart-shrek-s-adventure-the-three-little-pigs-gray-wolf-big-bad-wolf-the-three-little-pigs-shrek-adventure_copy.png",
+    mice: "https://static.wikia.nocookie.net/shrek/images/0/0a/ThreeBlindMiceTransparent.png",
+    snowwhite: "https://static.wikia.nocookie.net/shrek/images/7/77/SnowWhiteTransparent.png",
+    cinderella: "https://static.wikia.nocookie.net/shrek/images/2/25/Cinderella_render_transparent.png",
+    rapunzel: "https://static.wikia.nocookie.net/shrek/images/4/4a/Rapunzel_render_transparent.png",
+    sleeping: "https://static.wikia.nocookie.net/shrek/images/7/70/SleepingBeautyTransparent.png",
+    robin: "https://static.wikia.nocookie.net/shrek/images/7/74/RobinHoodTransparent.png",
+  },
+  simpsons: {
+    homer: "https://static.wikia.nocookie.net/simpsons/images/6/67/S34E19_Write_Off_This_Episode_-_Homer.png",
+    marge: "https://static.wikia.nocookie.net/simpsons/images/c/c2/Profile_-_Marge_Simpson.png",
+    bart: "https://static.wikia.nocookie.net/simpsons/images/0/0a/Profile_-_Bart_Simpson.png",
+    lisa: "https://static.wikia.nocookie.net/simpsons/images/2/2a/S35E14_Night_of_the_Living_Wage_-_Lisa.png",
+    maggie: "https://static.wikia.nocookie.net/simpsons/images/0/06/S26E07_Blazed_and_Confused_-_Maggie.png",
+    abe: "https://static.wikia.nocookie.net/simpsons/images/d/d9/Profile_-_Abe_Simpson_II.png",
+    patty: "https://static.wikia.nocookie.net/simpsons/images/6/6b/S36E09_Homer_and_Her_Sisters_-_Patty.png",
+    selma: "https://static.wikia.nocookie.net/simpsons/images/a/ac/S36E14_P.S._I_Hate_You_-_Selma.png",
+    milhouse: "https://static.wikia.nocookie.net/simpsons/images/5/59/S22E20_Homer_Scissorhands_-_Milhouse.png",
+    ned: "https://static.wikia.nocookie.net/simpsons/images/1/11/Profile_-_Ned_Flanders.png",
+    burns: "https://static.wikia.nocookie.net/simpsons/images/c/c7/S22E11_Flaming_Moe_-_Mr._Burns.png",
+    smithers: "https://static.wikia.nocookie.net/simpsons/images/f/fd/S37E08_The_Day_of_the_Jack-up_-_Smithers.png",
+    krusty: "https://static.wikia.nocookie.net/simpsons/images/a/a2/Profile_-_Krusty_the_clown.png",
+    apu: "https://static.wikia.nocookie.net/simpsons/images/6/6e/Profile_-_Apu_Nahasapeemapetilon.png",
+    moe: "https://static.wikia.nocookie.net/simpsons/images/4/4f/Profile_-_Moe_Szyslak.png",
+    barney: "https://static.wikia.nocookie.net/simpsons/images/c/c8/S29e05_3_%289%29.PNG",
+    wiggum: "https://static.wikia.nocookie.net/simpsons/images/7/73/S36E14_P.S._I_Hate_You_-_Chief_Wiggum.png",
+    ralph: "https://static.wikia.nocookie.net/simpsons/images/6/62/S26E22_Mathlete%27s_Feat_-_Ralph.png",
+    nelson: "https://static.wikia.nocookie.net/simpsons/images/0/0c/S35E03_McMansion_%26_Wife_-_Nelson.png",
+    skinner: "https://static.wikia.nocookie.net/simpsons/images/6/6d/S23E22_Lisa_Goes_Gaga_-_Skinner.png",
+    edna: "https://static.wikia.nocookie.net/simpsons/images/c/c1/Profile_-_Edna_Krabappel.png",
+    willie: "https://static.wikia.nocookie.net/simpsons/images/d/dd/S32E05_The_7_Beer_Itch_-_Willie.png",
+    otto: "https://static.wikia.nocookie.net/simpsons/images/b/be/500_Keys_205.JPG",
+    sideshow: "https://static.wikia.nocookie.net/simpsons/images/7/73/Profile_-_Sideshow_Bob_%28Prison%29.png",
+  },
+  disney: {
+    mickey: "https://static.wikia.nocookie.net/disney/images/2/2e/Disney_Mickey_Mouse.png",
+    donald: "https://static.wikia.nocookie.net/disney/images/a/ab/Donald_Duck_Disney_1.png",
+    goofy: "https://static.wikia.nocookie.net/disney/images/e/e5/Goofy.png",
+    pooh: "https://static.wikia.nocookie.net/disney/images/0/03/Profile_-_Winnie_the_Pooh.png",
+    tigger: "https://static.wikia.nocookie.net/disney/images/6/60/Profile_-_Tigger.png",
+    elsa: "https://static.wikia.nocookie.net/disney/images/9/95/Profile_-_Elsa.jpeg",
+    anna: "https://static.wikia.nocookie.net/disney/images/0/0f/Profile_-_Anna.jpeg",
+    olaf: "https://static.wikia.nocookie.net/disney/images/5/53/Profile_-_Olaf.jpeg",
+    simba: "https://static.wikia.nocookie.net/disney/images/3/37/Profile_-_Simba.jpeg",
+    timon: "https://static.wikia.nocookie.net/disney/images/4/45/Profile_-_Timon.jpeg",
+    pumbaa: "https://static.wikia.nocookie.net/disney/images/e/e6/Profile_-_Pumbaa.jpeg",
+    aladdin: "https://static.wikia.nocookie.net/disney/images/b/bb/Profile_-_Aladdin.png",
+    genie: "https://static.wikia.nocookie.net/disney/images/9/92/Profile_-_Genie.jpeg",
+    stitch: "https://static.wikia.nocookie.net/disney/images/b/b7/Profile_-_Stitch.jpg",
+    moana: "https://static.wikia.nocookie.net/disney/images/7/7d/Profile_-_Moana.png",
+    maui: "https://static.wikia.nocookie.net/disney/images/6/6f/Profile_-_Maui.jpeg",
+    woody: "https://static.wikia.nocookie.net/pixar/images/e/ef/Woody_profile.jpg",
+    buzz: "https://static.wikia.nocookie.net/pixar/images/5/56/Buzz_Profile.jpg",
+    nemo: "https://static.wikia.nocookie.net/pixar/images/a/aa/Nemo-FN.png",
+    dory: "https://static.wikia.nocookie.net/pixar/images/1/1f/Dory-white.jpg",
+    mike: "https://static.wikia.nocookie.net/pixar/images/9/96/MikeMAW.png",
+    sulley: "https://static.wikia.nocookie.net/pixar/images/e/e7/SulleyMAW.png",
+    mcqueen: "https://static.wikia.nocookie.net/pixar/images/a/a3/LightningMcqueen3.jpg",
+    remy: "https://static.wikia.nocookie.net/pixar/images/5/56/Ratatouille-remy2.jpg",
+  },
+};
 const SKIN = { pale: "#F7DCCB", light: "#EFC3A3", tan: "#D39A6E", brown: "#9C6544", yellow: "#FFD62E", ogre: "#9BC53D", elf: "#C9CBB0", ghost: "#E9E3E8", wood: "#D7A062", white: "#FFFFFF" };
 const HAIR = { black: "#241C2E", brown: "#6E4326", dbrown: "#3F2818", blond: "#F2CF6B", plat: "#F4EBD3", ginger: "#E0662C", grey: "#A3A5AF", white: "#F4F4F4", pink: "#FF6FB8", blue: "#3E6FE6", purple: "#8E6CC9", green: "#4CB85C", yellow: "#FFD62E" };
 
@@ -664,10 +796,11 @@ function faces(c, t = theme()) {
   const color = (t.groups[c.group] || {}).color || C.violet;
   const spec = (AVA[t.id] || {})[c.id];
   const emoji = c.emoji || (EMO[t.id] || {})[c.id];
-  const art = c.img
-    ? `<img src="${esc(c.img)}" alt="" onerror="this.remove()">`
-    : spec ? `<div class="ava">${avatarSVG(spec)}</div>`
+  const photo = c.img || (PHOTOS[t.id] || {})[c.id];
+  const base = spec ? `<div class="ava">${avatarSVG(spec)}</div>`
     : emoji ? `<div class="mono emoji">${emoji}</div>` : `<div class="mono">${esc(initials(c))}</div>`;
+  // фото лягає поверх; якщо не завантажилось, лишається аватарка під ним
+  const art = base + (photo ? `<img class="photo" src="${esc(photo)}" alt="" loading="lazy" decoding="async" onload="this.classList.add('ok')" onerror="this.remove()">` : "");
   return `<div class="face front" style="--c:${color}">${art}<div class="name">${esc(c.short)}</div></div>
           <div class="face back"><div class="sun"><b>?</b></div><div class="tag">${esc(c.short)}</div></div>`;
 }
