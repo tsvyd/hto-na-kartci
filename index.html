@@ -109,6 +109,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--aqua); outl
   font-size: min(36cqh, 34cqw); line-height: 1; letter-spacing: -.02em;
   color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.18);
 }
+.ava { position: relative; min-height: 0; overflow: hidden; }
+.ava svg { position: absolute; inset: 4% 0 0 0; width: 100%; height: 96%; display: block; }
 .mono.emoji { font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; text-shadow: none; font-size: min(48cqh, 50cqw); }
 .name {
   position: relative;
@@ -504,6 +506,125 @@ const THEMES = [
   },
 ];
 
+/* =====================================================================
+   АВАТАРКИ. Людей малюємо з рис (s = шкіра, h = волосся, hs = зачіска,
+   b = борода, hat = головний убір, g = окуляри, інше = прикмети),
+   решту показуємо емодзі. Фото з папки img/ (поле img у картки) має перевагу.
+   ===================================================================== */
+const AVA = {
+  hp: {
+    harry: "s=light h=black hs=messy g scar", hermione: "s=light h=brown hs=curly", ron: "s=pale h=ginger hs=short",
+    ginny: "s=pale h=ginger hs=long", neville: "s=light h=brown hs=bowl", dumbledore: "s=pale h=white hs=long b=long hat=wizard g",
+    mcgonagall: "s=pale h=grey hs=bun hat=witch g", hagrid: "s=tan h=dbrown hs=curly b=full", sirius: "s=light h=black hs=long b=stubble",
+    lupin: "s=light h=brown hs=short b=mustache", draco: "s=pale h=plat hs=slick", snape: "s=pale h=black hs=long",
+    lucius: "s=pale h=plat hs=long", bellatrix: "s=pale h=black hs=curly", voldemort: "s=ghost hs=bald noseless",
+    umbridge: "s=pale h=brown hs=bob bow", slughorn: "s=light h=grey hs=bald b=mustache", luna: "s=pale h=blond hs=long",
+    cho: "s=light h=black hs=long", trelawney: "s=pale h=brown hs=curly gg", cedric: "s=light h=brown hs=short",
+    tonks: "s=light h=pink hs=spiky", moody: "s=tan h=grey hs=long magiceye", dobby: "s=elf hs=bald bigears",
+  },
+  shrek: {
+    shrek: "s=ogre hs=bald ogreears", fiona: "s=ogre h=ginger hs=long hat=tiara", farquaad: "s=light h=black hs=bob hat=crown",
+    harold: "s=pale h=grey hs=short b=full hat=crown", lillian: "s=pale h=grey hs=bun hat=crown", charming: "s=light h=blond hs=long",
+    godmother: "s=light h=brown hs=bun g", rumpel: "s=light h=ginger hs=messy", artie: "s=light h=brown hs=messy",
+    merlin: "s=pale h=white hs=long b=long hat=wizard", pinocchio: "s=wood h=black hs=short longnose",
+    snowwhite: "s=pale h=black hs=bob bow=#E53935", cinderella: "s=pale h=blond hs=bun", rapunzel: "s=pale h=blond hs=long",
+    sleeping: "s=pale h=blond hs=long hat=tiara", robin: "s=light h=ginger hs=short b=mustache hat=robin",
+  },
+  simpsons: {
+    homer: "s=yellow hs=bald muzzle", marge: "s=yellow h=blue hs=tall", bart: "s=yellow h=yellow hs=spiky",
+    lisa: "s=yellow h=yellow hs=star", maggie: "s=yellow hs=none bow=#3E6FE6", abe: "s=yellow h=white hs=bald g",
+    patty: "s=yellow h=purple hs=curly", selma: "s=yellow h=purple hs=bob", milhouse: "s=yellow h=blue hs=short gg",
+    ned: "s=yellow h=brown hs=short b=mustache g", burns: "s=yellow h=grey hs=bald", smithers: "s=yellow h=brown hs=slick g",
+    krusty: "s=white h=green hs=curly clownnose", apu: "s=brown h=black hs=short b=mustache", moe: "s=yellow h=black hs=curly",
+    barney: "s=yellow h=brown hs=messy b=stubble", wiggum: "s=yellow h=blue hs=short hat=police", ralph: "s=yellow h=yellow hs=bowl",
+    nelson: "s=yellow h=brown hs=messy", skinner: "s=yellow h=grey hs=short", edna: "s=yellow h=brown hs=tall",
+    willie: "s=yellow h=ginger hs=messy b=full", otto: "s=yellow h=brown hs=long phones", sideshow: "s=yellow h=ginger hs=spiky",
+  },
+  disney: {
+    elsa: "s=pale h=plat hs=long", anna: "s=pale h=ginger hs=pigtails", aladdin: "s=tan h=black hs=messy",
+    moana: "s=tan h=black hs=curly", maui: "s=brown h=black hs=curly", woody: "s=light h=brown hs=short hat=cowboy",
+    buzz: "s=light h=purple hs=short",
+  },
+};
+const EMO = {
+  spongebob: { bob: "🧽", patrick: "⭐", sandy: "🐿️", gary: "🐌", squidward: "🦑", krabs: "🦀", pearl: "🐋", patty: "🍔",
+    plankton: "🦠", karen: "🖥️", puff: "🐡", larry: "🦞", dutchman: "👻", neptune: "🔱", squilliam: "🐙", bubble: "🐟" },
+  shrek: { donkey: "🐴", puss: "🐈", dragon: "🐉", gingy: "🍪", pigs: "🐷", wolf: "🐺", mice: "🐭", mirror: "🖼️" },
+  disney: { mickey: "🐭", donald: "🦆", goofy: "🐶", pooh: "🧸", tigger: "🐯", olaf: "⛄", simba: "🦁", timon: "🦦", pumbaa: "🐗",
+    genie: "🧞", stitch: "👽", nemo: "🐠", dory: "🐟", mike: "👁️", sulley: "👹", mcqueen: "🏎️", remy: "🐀" },
+};
+const SKIN = { pale: "#F7DCCB", light: "#EFC3A3", tan: "#D39A6E", brown: "#9C6544", yellow: "#FFD62E", ogre: "#9BC53D", elf: "#C9CBB0", ghost: "#E9E3E8", wood: "#D7A062", white: "#FFFFFF" };
+const HAIR = { black: "#241C2E", brown: "#6E4326", dbrown: "#3F2818", blond: "#F2CF6B", plat: "#F4EBD3", ginger: "#E0662C", grey: "#A3A5AF", white: "#F4F4F4", pink: "#FF6FB8", blue: "#3E6FE6", purple: "#8E6CC9", green: "#4CB85C", yellow: "#FFD62E" };
+
+function avatarSVG(spec) {
+  const T = {};
+  spec.split(/\s+/).forEach(p => { const [k, v] = p.split("="); T[k] = v === undefined ? true : v; });
+  const sk = SKIN[T.s] || SKIN.light, hc = HAIR[T.h] || HAIR.brown, hs = T.hs || "short";
+  const toon = T.s === "yellow";
+  const back = [], front = [];
+  const cap = `<path d="M27 46C25 22 38 15 50 15C62 15 75 22 73 46C70 33 62 27 50 27C38 27 30 33 27 46Z" fill="${hc}"/>`;
+  const curls = (pts, r) => pts.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${hc}"/>`).join("");
+  switch (hs) {
+    case "short": front.push(cap); break;
+    case "messy": front.push(cap, `<path d="M29 34L32 16L39 25L45 11L51 23L58 11L63 24L70 15L72 34Z" fill="${hc}"/>`); break;
+    case "slick": front.push(`<path d="M27 46C25 22 38 15 52 15C64 15 75 22 73 42C66 30 56 26 40 30C34 32 30 37 27 46Z" fill="${hc}"/>`); break;
+    case "bowl": front.push(`<path d="M26 44C24 22 38 15 50 15C62 15 76 22 74 44Z" fill="${hc}"/>`); break;
+    case "bun": front.push(`<circle cx="50" cy="13" r="9" fill="${hc}"/>`, cap); break;
+    case "long": back.push(`<path d="M27 40C27 20 38 14 50 14C62 14 73 20 73 40L77 88L62 88L64 52L36 52L38 88L23 88Z" fill="${hc}"/>`); front.push(cap); break;
+    case "bob": back.push(`<path d="M25 40C25 20 38 14 50 14C62 14 75 20 75 40L77 70L23 70Z" fill="${hc}"/>`); front.push(cap); break;
+    case "curly":
+      back.push(curls([[24, 40], [22, 56], [26, 70], [76, 40], [78, 56], [74, 70], [30, 24], [70, 24]], 11));
+      front.push(curls([[33, 28], [42, 21], [50, 19], [58, 21], [67, 28]], 9)); break;
+    case "spiky": front.push(`<path d="M27 42L27 17L34 25L38 9L45 22L50 6L55 22L62 9L66 25L73 17L73 42C66 30 34 30 27 42Z" fill="${hc}"/>`); break;
+    case "tall": back.push(`<ellipse cx="50" cy="6" rx="20" ry="30" fill="${hc}"/>`); front.push(cap); break;
+    case "star": front.push(`<path d="M28 38L19 22L33 26L35 8L44 22L50 4L56 22L65 8L67 26L81 22L72 38C64 28 36 28 28 38Z" fill="${hc}"/>`); break;
+    case "pigtails": back.push(`<ellipse cx="25" cy="70" rx="6" ry="18" fill="${hc}"/><ellipse cx="75" cy="70" rx="6" ry="18" fill="${hc}"/>`); front.push(cap); break;
+    case "bald": if (T.h) front.push(`<path d="M27 50C26 42 28 36 31 33L32 50Z" fill="${hc}"/><path d="M73 50C74 42 72 36 69 33L68 50Z" fill="${hc}"/>`); break;
+  }
+  const eyes = toon
+    ? `<circle cx="41" cy="46" r="7.5" fill="#fff" stroke="#1B1430" stroke-width="1.4"/><circle cx="59" cy="46" r="7.5" fill="#fff" stroke="#1B1430" stroke-width="1.4"/><circle cx="42" cy="46" r="2" fill="#1B1430"/><circle cx="58" cy="46" r="2" fill="#1B1430"/>`
+    : `<circle cx="41" cy="48" r="2.7" fill="#1B1430"/><circle cx="59" cy="48" r="2.7" fill="#1B1430"/>`;
+  const nose = T.noseless ? `<circle cx="48" cy="55" r="1" fill="#6B5A70"/><circle cx="52" cy="55" r="1" fill="#6B5A70"/>`
+    : T.longnose ? `<path d="M50 52L86 55L50 58Z" fill="${sk}" stroke="rgba(0,0,0,.18)"/>`
+    : T.clownnose ? `<circle cx="50" cy="55" r="5" fill="#E53935"/>`
+    : `<path d="M50 51L48 57L51.5 57" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="1.6" stroke-linecap="round"/>`;
+  const mouth = `<path d="M43 62Q50 67 57 62" fill="none" stroke="#7A2E3B" stroke-width="2" stroke-linecap="round"/>`;
+  const beard = {
+    full: `<path d="M27 46C27 74 38 83 50 83C62 83 73 74 73 46C70 60 62 66 50 66C38 66 30 60 27 46Z" fill="${hc}"/>`,
+    long: `<path d="M27 46C26 82 40 100 50 100C60 100 74 82 73 46C70 60 62 66 50 66C38 66 30 60 27 46Z" fill="${hc}"/>`,
+    stubble: `<path d="M27 46C27 74 38 80 50 80C62 80 73 74 73 46C70 60 62 66 50 66C38 66 30 60 27 46Z" fill="${hc}" opacity=".35"/>`,
+    mustache: `<path d="M40 61C44 56 48 57 50 59C52 57 56 56 60 61C56 61 52 61 50 60C48 61 44 61 40 61Z" fill="${hc}"/>`,
+  }[T.b] || "";
+  const muzzle = T.muzzle ? `<ellipse cx="50" cy="62" rx="14" ry="9" fill="#C9A46A" opacity=".85"/>` : "";
+  const gl = T.g || T.gg ? (r => `<g fill="rgba(255,255,255,.18)" stroke="#1B1430" stroke-width="2.4"><circle cx="41" cy="48" r="${r}"/><circle cx="59" cy="48" r="${r}"/><path d="M${41 + r} 48H${59 - r}"/></g>`)(T.gg ? 8.5 : 6.5) : "";
+  const hat = {
+    wizard: `<path d="M28 27L72 27L57 1Z" fill="#5B3FA8"/><ellipse cx="50" cy="27" rx="27" ry="5" fill="#4A3290"/><circle cx="58" cy="14" r="2" fill="#FFD23F"/>`,
+    witch: `<path d="M31 25L69 25L56 0Z" fill="#1E6B47"/><ellipse cx="50" cy="25" rx="32" ry="6" fill="#185A3B"/>`,
+    crown: `<path d="M31 26L31 10L40 18L50 5L60 18L69 10L69 26Z" fill="#FFC93C" stroke="#E0A400" stroke-width="1.5"/>`,
+    tiara: `<path d="M37 22L41 14L46 19L50 10L54 19L59 14L63 22Z" fill="#FFE38A" stroke="#E0B400" stroke-width="1.2"/>`,
+    police: `<path d="M27 30C28 14 72 14 73 30Z" fill="#1E3A8A"/><path d="M23 30H77L71 36H29Z" fill="#14285E"/><circle cx="50" cy="22" r="3.5" fill="#FFD23F"/>`,
+    cowboy: `<path d="M33 25C33 6 67 6 67 25Z" fill="#8B5A2B"/><ellipse cx="50" cy="25" rx="34" ry="6" fill="#74471F"/>`,
+    robin: `<path d="M27 30C30 12 66 8 76 28Z" fill="#2E7D32"/><path d="M64 18L82 4" stroke="#E53935" stroke-width="3" stroke-linecap="round"/>`,
+  }[T.hat] || "";
+  const ears = T.bigears ? `<path d="M30 44L3 28L28 58Z" fill="${sk}"/><path d="M70 44L97 28L72 58Z" fill="${sk}"/>`
+    : T.ogreears ? `<path d="M29 42C22 40 17 33 18 28C23 30 28 34 31 38Z" fill="${sk}"/><path d="M71 42C78 40 83 33 82 28C77 30 72 34 69 38Z" fill="${sk}"/>`
+    : `<ellipse cx="28" cy="50" rx="4" ry="6" fill="${sk}"/><ellipse cx="72" cy="50" rx="4" ry="6" fill="${sk}"/>`;
+  const bowC = typeof T.bow === "string" ? T.bow : "#FF5FA2";
+  const extras = [
+    T.scar ? `<path d="M45 29L41.5 34.5L46 34.5L42.5 40" fill="none" stroke="#D62839" stroke-width="2.2" stroke-linejoin="round"/>` : "",
+    T.bow ? `<g fill="${bowC}"><path d="M60 17L50 10L50 24Z"/><path d="M60 17L70 10L70 24Z"/><circle cx="60" cy="17" r="3.5"/></g>` : "",
+    T.magiceye ? `<circle cx="59" cy="48" r="7" fill="#fff" stroke="#1B1430" stroke-width="2"/><circle cx="59" cy="48" r="3.6" fill="#2F80ED"/>` : "",
+    T.phones ? `<path d="M26 50C24 24 76 24 74 50" fill="none" stroke="#1B1430" stroke-width="3"/><rect x="21" y="44" width="8" height="13" rx="3" fill="#E53935"/><rect x="71" y="44" width="8" height="13" rx="3" fill="#E53935"/>` : "",
+  ].join("");
+  return `<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+    ${back.join("")}
+    <path d="M16 100C16 80 32 73 50 73C68 73 84 80 84 100Z" fill="rgba(22,8,46,.55)"/>
+    <rect x="44" y="64" width="12" height="12" fill="${sk}"/>
+    ${ears}<ellipse cx="50" cy="46" rx="22" ry="25" fill="${sk}"/>
+    ${muzzle}${eyes}${nose}${mouth}${front.join("")}${beard}${gl}${extras}${hat}
+  </svg>`;
+}
+
 /* ===================================================================== */
 const KEY = "hto-na-kartci-v2";
 const ALPH = "23456789abcdefghjkmnpqrstuvwxyz";
@@ -541,9 +662,12 @@ function initials(c) {
 }
 function faces(c, t = theme()) {
   const color = (t.groups[c.group] || {}).color || C.violet;
+  const spec = (AVA[t.id] || {})[c.id];
+  const emoji = c.emoji || (EMO[t.id] || {})[c.id];
   const art = c.img
     ? `<img src="${esc(c.img)}" alt="" onerror="this.remove()">`
-    : c.emoji ? `<div class="mono emoji">${c.emoji}</div>` : `<div class="mono">${esc(initials(c))}</div>`;
+    : spec ? `<div class="ava">${avatarSVG(spec)}</div>`
+    : emoji ? `<div class="mono emoji">${emoji}</div>` : `<div class="mono">${esc(initials(c))}</div>`;
   return `<div class="face front" style="--c:${color}">${art}<div class="name">${esc(c.short)}</div></div>
           <div class="face back"><div class="sun"><b>?</b></div><div class="tag">${esc(c.short)}</div></div>`;
 }
