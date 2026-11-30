@@ -494,6 +494,31 @@ const THEMES = [
     ],
   },
   {
+    id: "kukhnya", title: "Кухня",
+    groups: { k: { name: "Кухня", color: C.orange }, z: { name: "Зал", color: C.pink }, o: { name: "Власники та інші", color: C.violet } },
+    cards: [
+      { id: "barinov", short: "Баринов", name: "Віктор Баринов", group: "k" },
+      { id: "max", short: "Макс", name: "Максим Лавров", group: "k" },
+      { id: "lev", short: "Лев", name: "Лев Соловйов", group: "k" },
+      { id: "senya", short: "Сеня", name: "Арсеній Чуганін", group: "k" },
+      { id: "fedya", short: "Федя", name: "Федір Юрченко", group: "k" },
+      { id: "louis", short: "Луї", name: "Луї Бенуа", group: "k" },
+      { id: "katya", short: "Катя", name: "Катерина Семенова", group: "k" },
+      { id: "ainura", short: "Айнура", name: "Айнура Кененсарова", group: "k" },
+      { id: "vika", short: "Віка", name: "Вікторія Гончарова", group: "z" },
+      { id: "kostya", short: "Костя", name: "Костянтин Анісімов", group: "z" },
+      { id: "nastya", short: "Настя", name: "Анастасія Анісімова", group: "z" },
+      { id: "den", short: "Ден", name: "Денис Крилов", group: "z" },
+      { id: "nikita", short: "Нікіта", name: "Нікіта Дягілєв", group: "z" },
+      { id: "sasha", short: "Саша", name: "Олександра Бубнова", group: "z" },
+      { id: "angelina", short: "Ангеліна", name: "Ангеліна Смірнова", group: "z" },
+      { id: "eleonora", short: "Елеонора", name: "Елеонора Галанова", group: "o" },
+      { id: "german", short: "Герман", name: "Герман Ланд", group: "o" },
+      { id: "egor", short: "Єгор", name: "Єгор", group: "o" },
+      { id: "mikhail", short: "Михайло", name: "Михайло Джекович", group: "o" },
+    ],
+  },
+  {
     id: "animals", title: "Тварини",
     groups: { m: { name: "Звірі", color: C.orange }, f: { name: "Ферма", color: C.green }, b: { name: "Птахи", color: C.blue }, w: { name: "Вода", color: C.teal } },
     cards: [
@@ -562,6 +587,26 @@ const EMO = {
 };
 /* Картинки персонажів: прямі посилання на фан-вікі (Fandom / Wikipedia). */
 const PHOTOS = {
+  kukhnya: {
+    barinov: "https://static.wikia.nocookie.net/kyhna/ru/images/b/b8/%D0%A8%D0%B5%D1%84.png",
+    max: "https://static.wikia.nocookie.net/kyhna/ru/images/7/7e/Bogatirev_13%D0%B8_%D0%B8.jpg",
+    lev: "https://static.wikia.nocookie.net/kyhna/ru/images/6/61/%D0%9B%D1%91%D0%B2%D0%B0.png",
+    senya: "https://static.wikia.nocookie.net/kyhna/ru/images/a/ab/%D0%A1%D0%B5%D0%BD%D1%8F.png",
+    fedya: "https://static.wikia.nocookie.net/kyhna/ru/images/7/75/Victor%D0%A4%D0%B5%D0%B4%D1%8F.jpg",
+    louis: "https://static.wikia.nocookie.net/kyhna/ru/images/d/d1/%D0%A1%D0%BC%D0%B8%D1%81%D0%BA%D0%BE%D0%B9%D0%B2%D1%80%D1%83%D0%BA%D0%B0%D1%85.jpg",
+    katya: "https://static.wikia.nocookie.net/kyhna/ru/images/b/b7/Kate%29.jpg",
+    ainura: "https://static.wikia.nocookie.net/kyhna/ru/images/9/9e/%D0%90%D0%B9%D0%BD%D1%83%D1%80%D0%B0.png",
+    kostya: "https://static.wikia.nocookie.net/kyhna/ru/images/7/74/EleonKostya2.jpg",
+    nastya: "https://static.wikia.nocookie.net/kyhna/ru/images/2/21/%D0%9D%D0%B0%D1%81%D1%82%D1%8F8.jpg",
+    den: "https://static.wikia.nocookie.net/kyhna/ru/images/3/32/Denis.jpg",
+    nikita: "https://static.wikia.nocookie.net/kyhna/ru/images/3/3e/%D0%9D%D0%B8%D0%BA%D0%B8%D1%82%D0%B045.jpg",
+    sasha: "https://static.wikia.nocookie.net/kyhna/ru/images/c/cc/181216.jpg",
+    angelina: "https://static.wikia.nocookie.net/kyhna/ru/images/1/10/2uoxVcySQFY%D0%BE%D0%BF%D0%BF%D0%BE%D0%BF%D0%BE.jpg",
+    eleonora: "https://static.wikia.nocookie.net/kyhna/ru/images/e/ee/%D0%AD%D0%BB%D0%B5%D0%BE%D0%BD%D0%BE%D1%80%D0%B0_%D0%93%D0%B0%D0%BB%D0%B0%D0%BD%D0%BE%D0%B2%D0%B0_%D0%B2_5-6%D1%81_%D0%9A%D1%83%D1%85%D0%BD%D0%B8.jpg",
+    german: "https://static.wikia.nocookie.net/kyhna/ru/images/e/e1/%D0%93%D0%B5%D1%80%D0%BC%D0%B0%D0%BD.jpg",
+    egor: "https://static.wikia.nocookie.net/kyhna/ru/images/3/39/EgorEleon.jpg",
+    mikhail: "https://static.wikia.nocookie.net/kyhna/ru/images/0/0e/%D0%92%D0%97%D0%9E.%D0%9C%D0%B8%D1%85%D0%B0%D0%B8%D0%BB.jpg",
+  },
   hp: {
     harry: "https://static.wikia.nocookie.net/harrypotter/images/c/ce/Harry_Potter_DHF1.jpg",
     hermione: "https://static.wikia.nocookie.net/harrypotter/images/3/34/Hermione_Granger.jpg",
